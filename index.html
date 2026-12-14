@@ -375,6 +375,8 @@ const PRESETS = {
   // Triangle has no 4-fold symmetry: its points are a left/right-mirrored half (top to bottom along the right side)
   Triangle: {t:0,   mir:true, c:[[0,-.8],[.95,.8],[0,.8]]},
 };
+// optical balance of the preset icons: Pillow reads 2px too big, Star 2px too small
+const ICON_VB = {Pillow:1.132, Star:0.978};
 const presetFull=pr=>expand(pr.mir?'mirror':'sym4',pr.c.map(([x,y])=>({x,y})));
 const SLIDERS = [
   {g:'grid',  k:'size',     l:'Cell size',      min:30,  max:260, step:5,    v:120, u:'px'},
@@ -723,7 +725,8 @@ for(const [name,pr] of Object.entries(PRESETS)){
   const d=pathD(presetFull(pr),pr.t);
   const w=document.createElement('div'); w.className='pb';
   const b=document.createElement('button'); b.className='shp'; b.dataset.name=name; b.title=name; b.setAttribute('aria-label',name);
-  b.innerHTML=`<svg viewBox="-1.05 -1.05 2.1 2.1"><path d="${d}" fill="currentColor"/></svg>`;
+  const vb=ICON_VB[name]||1.05;   // half-size of the icon's view box: bigger = smaller glyph
+  b.innerHTML=`<svg viewBox="${-vb} ${-vb} ${2*vb} ${2*vb}"><path d="${d}" fill="currentColor"/></svg>`;
   b.addEventListener('click',()=>loadPreset(name));
   w.append(b); const l=document.createElement('span'); l.textContent=name; w.append(l);
   $('#presets').appendChild(w);
