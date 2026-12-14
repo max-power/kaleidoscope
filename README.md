@@ -12,6 +12,7 @@ The whole app is a single file, [`index.html`](index.html), with plain HTML, CSS
 - **Layout.** Sliders for cell size, aspect, row and column shift, scale, rotation, and a second set for alternate tiles (scale, rotation, mirror). Each section has a dice button that randomises just that section.
 - **Theme.** A background and shape colour shown as one pair, with a swap button, twelve presets, a preset-dice and a wild-dice that picks any colours. The dashed **+** chip in the second row saves the current pair as your own theme (up to 24, kept in your browser's local storage); hover a saved theme and click its **×** to remove it. The preset-dice also draws from your saved themes.
 - **Preview.** The flat pattern, or the pattern shown on a poster, on a book cover, or as an alpha mask over a background image (pick or drop an image). The corner button fills the browser window with the preview; Esc leaves it.
+- **History.** The ‹ and › buttons at the left of the code field step back and forward through your patterns, and so do ⌘Z and ⇧⌘Z (Ctrl+Z and Ctrl+Y on Windows and Linux) and the browser's own Back and Forward. One step is one interaction: a click on Random, a theme or a preset, a whole slider or shape drag, or a run of arrow-key nudges. Every step is a browser history entry, so the page address always holds the current code. Reloading keeps your pattern, and the address bar is a share link. The step trail lives in the browser tab, so it's gone when you close it.
 - **Library.** Save patterns with the bookmark button, click the bookmark again to remove one. Open the library from the top-left switch to browse, reorder by dragging, or delete. Hovering a thumbnail previews it. The library is stored in your browser's local storage.
 - **Export.** The download menu has a format switch (PNG or SVG) and then what to export:
   - **Seamless tile** is the smallest rectangle that repeats exactly for the current grid, shifts and alternate tiles. Place copies side by side, or use it as a repeating background, and the joins don't show. A row or column shift of a/b cells only lines up again after b rows or columns, and alternate tiles need an even count, so round shifts like 0, .25 and .5 give small tiles and odd ones like .35 give long, narrow tiles. The PNG is rendered at up to 8× (at most 4096 px on its longer side). If a combination would need an enormous tile, the button says "No tile".
@@ -26,7 +27,7 @@ Every pattern is described by a short code made of capital letters and digits, s
 
 ## Sharing
 
-The share button copies the code, copies a link, or opens your mail or messages app with a link. A link is the page address with the code after a `#`, for example `https://kevin.melchert.xyz/kaleidoscope/#OAZMKYBGEG31M2WVEEH0A`. Opening one loads that pattern.
+The share button copies the code, copies a link, or opens your mail or messages app with a link. A link is the page address with the code after a `#`, for example `https://kevin.melchert.xyz/kaleidoscope/#OAZMKYBGEG31M2WVEEH0A`. Opening one loads that pattern. Because the address follows your edits, you can also just copy it from the address bar.
 
 ## Running locally
 

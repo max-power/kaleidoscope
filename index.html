@@ -115,10 +115,15 @@
   .shp:hover{color:var(--accent-d); transform:scale(1.1)}
   .pb:has(.shp.on) span:not(.badge){color:var(--ink)}
   .topbar{display:flex; gap:14px; align-items:stretch; margin-bottom:14px; padding-right:4px}
-  .bar{flex:1; min-width:0; display:flex; align-items:center; gap:14px; border:2px solid var(--line); border-radius:8px; padding:6px 16px 5px 0; background:#fff}
-  .seedbox{flex:1; min-width:0; display:flex; align-items:center; gap:10px; border:0; padding:0 14px; min-height:48px; background:transparent}
+  .bar{flex:1; min-width:0; display:flex; align-items:center; gap:12px; border:2px solid var(--line); border-radius:8px; padding:6px 16px 5px 0; background:#fff}
+  .hnav{display:flex; flex:none; padding-left:8px}
+  .hnav button{width:28px; height:40px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--accent); display:grid; place-items:center; cursor:pointer; transition:background .12s, color .12s}
+  .hnav button svg{width:18px; height:18px; display:block}
+  .hnav button:hover:not(:disabled){background:#2f6bff1a; color:var(--accent-d)}
+  .hnav button:disabled{opacity:.3; cursor:default}
+  .seedbox{flex:1; min-width:0; display:flex; align-items:center; gap:10px; border:0; padding:0 6px 0 4px; min-height:48px; background:transparent}
   .seedbox span{font-size:10px; font-weight:600; letter-spacing:0; text-transform:uppercase; color:var(--muted)}
-  .seedbox input{flex:1; min-width:0; text-overflow:ellipsis; border:0; outline:0; background:transparent; font:500 21px 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace; letter-spacing:0; color:var(--ink)}
+  .seedbox input{flex:1; min-width:0; text-overflow:ellipsis; border:0; outline:0; background:transparent; font:500 20px 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace; letter-spacing:0; color:var(--ink)}
   .seedbox input.bad{color:var(--accent)}
   .bar:has(.seedbox.bad){border-color:var(--accent)}
   .themerow{position:relative}
@@ -238,6 +243,7 @@
   </div>
   <canvas id="logo" title="Current element"></canvas>
   <div class="bar">
+    <div class="hnav"><button id="histBack" disabled aria-label="Previous pattern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button id="histFwd" disabled aria-label="Next pattern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <label class="seedbox" id="codebox"><input id="code" spellcheck="false" autocomplete="off" aria-label="Pattern code" title="Describes the whole pattern and updates as you edit. Paste a code and press Enter to load it."></label>
     <div class="pb"><button class="shp act" id="saveTop" title="Save to library" aria-label="Save to library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg></button><span id="lbl_saveTop">Save</span></div>
     <div class="dl pb"><button class="shp act" id="dlBtn" title="Download the pattern" aria-label="Download the pattern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4 19.5h16"/></svg></button><span id="lbl_dl">Download</span>
@@ -354,6 +360,8 @@
 
 <script>
 const $ = s => document.querySelector(s);
+// history state is declared first because the first redraw happens during start-up; histMute stays 1 until histInit() has run
+let histMute=1, histBase=null, histIdx=0, histN=1, histOpen=false, histTimer=0, histDown=false, histOK=true, stash=null;
 
 /* ---------- state ---------- */
 const PRESETS = {
@@ -945,9 +953,11 @@ function decodeState(str){
 }
 const codeEl=$('#code');
 function updateCode(){
-  if(document.activeElement!==codeEl) codeEl.value=encodeState(snapshot());
+  const code=encodeState(snapshot());
+  if(document.activeElement!==codeEl) codeEl.value=code;
   $('#codebox').classList.remove('bad');
   updateSaveState();
+  histTrack(code);
 }
 // Save button is lit while the current pattern is in the library
 function updateSaveState(){
@@ -1049,8 +1059,84 @@ $('#shLink').addEventListener('click',()=>{ closeShare(); copyText(shareLink(),'
 $('#shMail').addEventListener('click',()=>{ closeShare(); location.href='mailto:?subject='+encodeURIComponent('Kaleidoscope pattern')+'&body='+encodeURIComponent(shareMsg()); });
 $('#shSms').addEventListener('click',()=>{ closeShare(); location.href='sms:?&body='+encodeURIComponent(shareMsg()); });
 // a shared link opens with its pattern
-function loadFromHash(){ const c=decodeURIComponent(location.hash.slice(1)).trim(); if(c&&decodeState(c)) applyCode(c); }
-addEventListener('hashchange',loadFromHash);
+/* ---------- history ----------
+   Every deliberate change is a step in the browser history and the address always holds the pattern code, so Back and
+   Forward (the buttons in the bar, Cmd/Ctrl+Z, the browser's own) walk through the patterns, and reloading keeps yours.
+   One step = one interaction: a drag, a click, a nudge of a slider with the keys. The first change of a step pushes an
+   entry, the rest of the step only rewrites it. */
+const histHash=c=>'#'+c, histEntry=(i,c)=>({k:'kal',i,c});
+const hashCode=()=>{ const c=decodeURIComponent(location.hash.slice(1)).trim(); return c&&decodeState(c)?c:null; };
+function histSaveN(){ try{ sessionStorage.setItem('lockup.histN',String(histN)); }catch(e){} }
+/* Browsers limit how often a page may rewrite its history (Safari: 100 calls per 30 s, Chrome throttles too), so a step
+   writes the address when it starts and when it ends, never on every tick of a drag. Past a budget of 80 writes per
+   30 s steps are merged instead of failing. */
+const histLog=[]; let histPending=null;
+function histWrite(kind,code){
+  const now=Date.now(); while(histLog.length&&now-histLog[0]>30000) histLog.shift();
+  if(histLog.length>=80) return false;
+  try{
+    if(kind==='push'){ history.pushState(histEntry(histIdx+1,code),'',histHash(code)); histIdx++; histN=histIdx+1; histSaveN(); }
+    else history.replaceState(histEntry(histIdx,code),'',histHash(code));
+  }catch(e){ return false; }
+  histLog.push(now); return true;
+}
+function histTrack(code){
+  if(histMute||stash||!histOK||code===histBase) return;          // start-up, library hover preview, nothing new
+  histBase=code;
+  if(histOpen) histPending=code;                                   // inside a step: written when the step ends
+  else if(histWrite('push',code)){ histOpen=true; histPending=null; }
+  else histPending=code;                                           // over the write budget: merged into the current entry
+  histKick(); histUI();
+}
+function histKick(){ clearTimeout(histTimer); histTimer=setTimeout(()=>{ if(histDown) histKick(); else histClose(); },1200); }
+function histClose(){                                              // the step is over: write its final pattern
+  histOpen=false; clearTimeout(histTimer);
+  if(histPending!==null){ if(histWrite('replace',histPending)) histPending=null; else histTimer=setTimeout(histClose,2000); }
+}
+function histArrive(state){                                       // Back, Forward, or a hand-edited address
+  histOpen=false; clearTimeout(histTimer); histPending=null; let code=null;
+  if(state&&state.k==='kal'){ histIdx=state.i; histN=Math.max(histN,histIdx+1); code=state.c; }
+  else{                                                           // the browser has already added an entry for it
+    code=hashCode(); if(!code) return;
+    histIdx++; histN=histIdx+1; histSaveN();
+    try{ history.replaceState(histEntry(histIdx,code),'',histHash(code)); }catch(e){}
+  }
+  if(code&&decodeState(code)&&code!==encodeState(snapshot())){ histMute++; applyCode(code); histMute--; }
+  histBase=encodeState(snapshot()); histUI();
+}
+function histGo(d){ histClose(); if(d<0&&histIdx>0) history.back(); else if(d>0&&histIdx<histN-1) history.forward(); }
+function histUI(){
+  $('#histBack').disabled=!histOK||histIdx<=0; $('#histFwd').disabled=!histOK||histIdx>=histN-1;
+}
+function histInit(){
+  const mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent), z=mac?'⌘Z':'Ctrl+Z', y=mac?'⇧⌘Z':'Ctrl+Y';
+  $('#histBack').title=`Previous pattern (${z})`; $('#histFwd').title=`Next pattern (${y})`;
+  const h=hashCode(); if(h){ applyCode(h); }                      // a shared link opens with its pattern
+  const st=history.state;
+  if(st&&st.k==='kal'){                                           // a reload: carry on where this tab was
+    histIdx=st.i; try{ histN=Math.max(+sessionStorage.getItem('lockup.histN')||0,histIdx+1); }catch(e){ histN=histIdx+1; }
+    if(decodeState(st.c)&&st.c!==encodeState(snapshot())) applyCode(st.c);
+  }
+  const code=encodeState(snapshot());
+  try{ history.replaceState(histEntry(histIdx,code),'',histHash(code)); }catch(e){ histOK=false; }
+  histBase=code; histMute=0; histUI();
+}
+addEventListener('popstate',e=>histArrive(e.state));
+addEventListener('hashchange',()=>histArrive(history.state));    // idempotent: does nothing when popstate has handled it
+// a new interaction closes the current step; so does letting go of the pointer and any click (also from the keyboard)
+document.addEventListener('pointerdown',()=>{ histDown=true; histClose(); },true);
+for(const t of ['pointerup','pointercancel']) addEventListener(t,()=>{ histDown=false; histClose(); },true);
+addEventListener('blur',()=>{ histDown=false; });
+addEventListener('pagehide',()=>{ if(histPending!==null) histWrite('replace',histPending); });   // a reload keeps the latest change
+document.addEventListener('click',histClose,true);
+$('#histBack').addEventListener('click',()=>histGo(-1));
+$('#histFwd').addEventListener('click',()=>histGo(1));
+addEventListener('keydown',e=>{
+  if(!(e.metaKey||e.ctrlKey)||e.altKey) return;
+  const k=e.key.toLowerCase(); if(k!=='z'&&k!=='y') return;
+  if(e.target.closest&&e.target.closest('input:not([type]),input[type=text],textarea,[contenteditable]')) return;   // typing keeps its own undo
+  e.preventDefault(); histGo(k==='y'||e.shiftKey?1:-1);
+});
 
 /* ---------- theme ---------- */
 const lum=h=>{ const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255); return .2126*r+.7152*g+.0722*b; };
@@ -1179,7 +1265,6 @@ function drawThumb(n,c){
   try{ drawPattern(c.getContext('2d'),480,480,c.width/480); } finally{ applyRaw(o); }
 }
 // Hovering a library item shows it in the preview without touching the editor; leaving puts things back.
-let stash=null;
 function endPreview(){ if(!stash) return; applyRaw(stash); stash=null; drawPv(); }
 function addItem(grid,code,name,onDelete){
   const n=decodeState(code); if(!n) return;
@@ -1279,7 +1364,7 @@ $('#saveTop').addEventListener('click',()=>{
 });
 
 loadPreset('Squircle');
-loadFromHash();
+histInit();
 updateBadge();
 updateSaveState();
 </script>
