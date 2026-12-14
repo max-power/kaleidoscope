@@ -134,6 +134,17 @@
   .chip{width:100%; aspect-ratio:1; border-radius:6px; border:1.5px solid #0d2a5e40; background:var(--b); position:relative; padding:0; cursor:pointer; transition:transform .12s}
   .chip::after{content:''; position:absolute; inset:27%; border-radius:50%; background:var(--f)}
   .chip:hover{transform:scale(1.12)}
+  .chips.mine{padding-top:0}
+  .chipw{position:relative}
+  .chipx{position:absolute; top:-6px; right:-6px; z-index:1; width:16px; height:16px; padding:0; border:0; border-radius:50%; background:#fff; color:var(--ink); display:grid; place-items:center; cursor:pointer; box-shadow:0 1px 4px #0d2a5e55; opacity:0; transform:scale(.7); transition:opacity .12s, transform .12s, color .12s}
+  .chipx svg{width:8px; height:8px; display:block}
+  .chipw:hover .chipx, .chipx:focus-visible{opacity:1; transform:scale(1)}
+  .chipx:hover{color:var(--accent-d)}
+  @media (hover:none){ .chipx{opacity:1; transform:none} }
+  .chip.add{--b:transparent; border:1.5px dashed var(--accent); color:var(--accent); display:grid; place-items:center}
+  .chip.add::after{content:none}
+  .chip.add svg{width:55%; height:55%; display:block}
+  .chip.add:disabled{opacity:.35; cursor:default; transform:none}
   .chip.on{outline:2px solid var(--accent); outline-offset:2px}
   .sep{width:2px; align-self:stretch; background:var(--ink); opacity:.15}
   h1{margin:0 0 2px; font-size:22px; letter-spacing:0; text-transform:uppercase; display:flex; align-items:center; gap:10px}
@@ -295,6 +306,7 @@
         <button class="swapc" id="swap" title="Swap background and shape colours" aria-label="Swap colours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.5L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.5l1.7-2"/><path d="M20 20v-4.5h-4.5"/></svg></button>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Theme presets"></div>
+      <div class="chips mine" id="myChips" role="group" aria-label="Saved themes"></div>
     </section>
   </div>
 </aside>
@@ -845,6 +857,12 @@ const THEMES=[
   {n:'Poppy',bg:'#b3202a',fg:'#f6ead6'},{n:'Forest',bg:'#1f4d3a',fg:'#cfe8c8'},{n:'Mono',bg:'#111111',fg:'#ffffff'},
 ];
 const PALETTES=THEMES.map(t=>[t.bg,t.fg]);
+/* the user's own themes: colour pairs kept in local storage, snapped to the code's colour precision like the built-ins */
+const THEME_KEY='lockup.themes', MAX_MY_THEMES=24;
+let memThemes=[];   // fallback when localStorage is unavailable
+const isHex=h=>typeof h==='string'&&/^#[0-9a-f]{6}$/i.test(h);
+const loadThemes=()=>{ try{ return (JSON.parse(localStorage.getItem(THEME_KEY))||[]).filter(p=>Array.isArray(p)&&isHex(p[0])&&isHex(p[1])).map(p=>[qc(p[0]),qc(p[1])]); }catch(e){ return memThemes; } };
+const saveThemes=l=>{ memThemes=l; try{ localStorage.setItem(THEME_KEY,JSON.stringify(l)); }catch(e){} };
 let rand=Math.random;
 const rnd=(a,b)=>a+rand()*(b-a), pick=a=>a[Math.floor(rand()*a.length)];
 
@@ -958,7 +976,7 @@ function randShape(){
   syncUI(); redraw();
 }
 function randColors(){
-  let [bg,fg]=pick(PALETTES.filter(p=>p[0]!==C.bg||p[1]!==C.fg));
+  let [bg,fg]=pick(PALETTES.concat(loadThemes()).filter(p=>p[0]!==C.bg||p[1]!==C.fg));
   if(rand()<.5)[bg,fg]=[fg,bg];
   Object.assign(C,{bg,fg}); syncUI(); redraw();
 }
@@ -1035,11 +1053,33 @@ addEventListener('hashchange',loadFromHash);
 
 /* ---------- theme ---------- */
 const lum=h=>{ const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255); return .2126*r+.7152*g+.0722*b; };
-for(const t of THEMES){
-  const b=document.createElement('button'); b.className='chip'; b.title=t.n; b.setAttribute('aria-label',t.n+' theme');
-  b.style.setProperty('--b',t.bg); b.style.setProperty('--f',t.fg); b.dataset.bg=qc(t.bg); b.dataset.fg=qc(t.fg);
+function themeChip(bg,fg,title){
+  const b=document.createElement('button'); b.className='chip'; b.title=title; b.setAttribute('aria-label',title+' theme');
+  b.style.setProperty('--b',bg); b.style.setProperty('--f',fg); b.dataset.bg=qc(bg); b.dataset.fg=qc(fg);
   b.addEventListener('click',()=>{ Object.assign(C,{bg:b.dataset.bg,fg:b.dataset.fg}); syncUI(); redraw(); });
-  $('#chips').appendChild(b);
+  return b;
+}
+for(const t of THEMES) $('#chips').appendChild(themeChip(t.bg,t.fg,t.n));
+const samePair=(a,b)=>qc(a[0])===qc(b[0])&&qc(a[1])===qc(b[1]);
+function renderThemes(){
+  const box=$('#myChips'), list=loadThemes(); box.innerHTML='';
+  list.forEach(([bg,fg],i)=>{
+    const w=document.createElement('span'); w.className='chipw';
+    const c=themeChip(bg,fg,`${bg} / ${fg}`);
+    const x=document.createElement('button'); x.className='chipx'; x.title='Remove this theme'; x.setAttribute('aria-label','Remove saved theme '+(i+1));
+    x.innerHTML='<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l6 6M8 2l-6 6"/></svg>';
+    x.addEventListener('click',e=>{ e.stopPropagation(); const l=loadThemes(); l.splice(i,1); saveThemes(l); renderThemes(); });
+    w.append(c,x); box.appendChild(w);
+  });
+  const add=document.createElement('button'); add.className='chip add'; add.id='themeAdd'; add.setAttribute('aria-label','Save the current colours as a theme');
+  add.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  add.addEventListener('click',()=>{
+    const l=loadThemes(), cur=[C.bg,C.fg];
+    if(l.length>=MAX_MY_THEMES||PALETTES.concat(l).some(p=>samePair(p,cur))) return;
+    Object.assign(C,{bg:qc(C.bg),fg:qc(C.fg)});   // keep the screen and the saved pair identical
+    l.push([C.bg,C.fg]); saveThemes(l); renderThemes(); syncUI(); redraw();
+  });
+  box.appendChild(add); updateTheme();
 }
 function updateTheme(){
   const fl=$('#flogo'); fl.style.background=C.bg; fl.style.color=C.fg;   // footer mark follows the theme
@@ -1047,8 +1087,14 @@ function updateTheme(){
   for(const [id,k] of [['halfBg','bg'],['halfFg','fg']]){
     const el=$('#'+id); el.style.background=C[k]; el.style.color=lum(C[k])>.55?'#0d2a5e':'#ffffff';
   }
-  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.bg===C.bg&&c.dataset.fg===C.fg));
+  document.querySelectorAll('.chip[data-bg]').forEach(c=>c.classList.toggle('on',c.dataset.bg===C.bg&&c.dataset.fg===C.fg));
+  const add=$('#themeAdd'); if(add){
+    const mine=loadThemes(), cur=[C.bg,C.fg], dup=PALETTES.concat(mine).some(p=>samePair(p,cur)), full=mine.length>=MAX_MY_THEMES;
+    add.disabled=dup||full;
+    add.title=full?`You can save up to ${MAX_MY_THEMES} themes`:dup?'These colours are already a theme':'Save these colours as a theme';
+  }
 }
+renderThemes();
 
 /* ---------- footer name: scale the word to the box width (clipped top and bottom by the frame) ---------- */
 function fitName(){

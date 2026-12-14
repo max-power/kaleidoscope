@@ -10,7 +10,7 @@ The whole app is a single file, [`index.html`](index.html), with plain HTML, CSS
 
 - **Shape editor.** Click to add points, drag to reshape, double-click a point to remove it. The mode switch under the drawing area picks the symmetry: 4-fold, mirror or free. The row below it holds the starting shapes (squircle, circle, octagon, pillow, star, diamond, triangle) and a random-shape button. A smoothing slider rounds the corners.
 - **Layout.** Sliders for cell size, aspect, row and column shift, scale, rotation, and a second set for alternate tiles (scale, rotation, mirror). Each section has a dice button that randomises just that section.
-- **Theme.** A background and shape colour shown as one pair, with a swap button, twelve presets, a preset-dice and a wild-dice that picks any colours.
+- **Theme.** A background and shape colour shown as one pair, with a swap button, twelve presets, a preset-dice and a wild-dice that picks any colours. The dashed **+** chip in the second row saves the current pair as your own theme (up to 24, kept in your browser's local storage); hover a saved theme and click its **×** to remove it. The preset-dice also draws from your saved themes.
 - **Preview.** The flat pattern, or the pattern shown on a poster, on a book cover, or as an alpha mask over a background image (pick or drop an image). The corner button fills the browser window with the preview; Esc leaves it.
 - **Library.** Save patterns with the bookmark button, click the bookmark again to remove one. Open the library from the top-left switch to browse, reorder by dragging, or delete. Hovering a thumbnail previews it. The library is stored in your browser's local storage.
 - **Export.** The download menu has a format switch (PNG or SVG) and then what to export:
