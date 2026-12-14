@@ -863,6 +863,7 @@ let memThemes=[];   // fallback when localStorage is unavailable
 const isHex=h=>typeof h==='string'&&/^#[0-9a-f]{6}$/i.test(h);
 const loadThemes=()=>{ try{ return (JSON.parse(localStorage.getItem(THEME_KEY))||[]).filter(p=>Array.isArray(p)&&isHex(p[0])&&isHex(p[1])).map(p=>[qc(p[0]),qc(p[1])]); }catch(e){ return memThemes; } };
 const saveThemes=l=>{ memThemes=l; try{ localStorage.setItem(THEME_KEY,JSON.stringify(l)); }catch(e){} };
+const themePool=()=>PALETTES.concat(loadThemes());   // built-in plus saved pairs: what the random buttons draw from
 let rand=Math.random;
 const rnd=(a,b)=>a+rand()*(b-a), pick=a=>a[Math.floor(rand()*a.length)];
 
@@ -976,7 +977,7 @@ function randShape(){
   syncUI(); redraw();
 }
 function randColors(){
-  let [bg,fg]=pick(PALETTES.concat(loadThemes()).filter(p=>p[0]!==C.bg||p[1]!==C.fg));
+  let [bg,fg]=pick(themePool().filter(p=>p[0]!==C.bg||p[1]!==C.fg));
   if(rand()<.5)[bg,fg]=[fg,bg];
   Object.assign(C,{bg,fg}); syncUI(); redraw();
 }
@@ -1002,7 +1003,7 @@ function randGroup(g){
   syncUI(); redraw();
 }
 function randomize(){
-  const r=randChain(), [bg,fg]=pick(PALETTES), p={flipAlt:rand()<.25}, alt=rand()<.4;
+  const r=randChain(), [bg,fg]=pick(themePool()), p={flipAlt:rand()<.25}, alt=rand()<.4;
   Object.assign(p,{
     size:RAND.size(), scale:RAND.scale(), aspect:RAND.aspect(),
     rot:pick([0,0,0,45,90,Math.round(rnd(0,360))]),
