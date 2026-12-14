@@ -136,7 +136,8 @@
   .swapc svg{width:16px; height:16px}
   .swapc:hover{color:var(--accent-d); transform:scale(1.1)}
   .swapc:active{transform:rotate(180deg)}
-  .chips{display:grid; grid-template-columns:repeat(12,1fr); gap:5px; padding:10px 0 6px}
+  .chips{display:grid; grid-template-columns:repeat(12,1fr); gap:5px; padding:8px 0 6px}
+  .presethead{margin:10px 0 0}
   .chip{width:100%; aspect-ratio:1; border-radius:6px; border:1.5px solid #0d2a5e40; background:var(--b); position:relative; padding:0; cursor:pointer; transition:transform .12s}
   .chip::after{content:''; position:absolute; inset:27%; border-radius:50%; background:var(--f)}
   .chip:hover{transform:scale(1.12)}
@@ -312,6 +313,7 @@
         </div>
         <button class="swapc" id="swap" title="Swap background and shape colours" aria-label="Swap colours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.5L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.5l1.7-2"/><path d="M20 20v-4.5h-4.5"/></svg></button>
       </div>
+      <h2 class="presethead" id="presetHead"><span>Presets</span></h2>
       <div class="chips" id="chips" role="group" aria-label="Theme presets"></div>
       <div class="chips mine" id="myChips" role="group" aria-label="Saved themes"></div>
     </section>
@@ -1033,14 +1035,15 @@ $('#dShape').addEventListener('click',randShape);
 document.querySelectorAll('.group').forEach(grp=>{
   const b=document.createElement('button'); b.className='dice'; b.title='Randomise these sliders'; b.setAttribute('aria-label','Randomise '+grp.querySelector('h2').textContent);
   b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>`;
-  b.addEventListener('click',()=>grp.id==='g_color'?randColors():randGroup(grp.id.slice(2)));
+  b.addEventListener('click',()=>grp.id==='g_color'?randWild():randGroup(grp.id.slice(2)));
   const box=document.createElement('span'); box.className='hbtns';
   if(grp.id==='g_color'){
-    b.title='Random theme'; b.setAttribute('aria-label','Random theme');
-    const w=document.createElement('button'); w.className='dice'; w.title='Wild: completely random colours'; w.setAttribute('aria-label','Wild random colours');
-    w.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15v4M17 17h4"/></svg>';
-    w.addEventListener('click',randWild);
-    box.appendChild(w);
+    // two dice in the Theme card: the title one mixes completely random colours,
+    // the one on the Presets label picks one of the preset pairs (built-in or saved)
+    b.title='Random colours'; b.setAttribute('aria-label','Random colours');
+    const p=b.cloneNode(true); p.title='Random preset'; p.setAttribute('aria-label','Random preset');
+    p.addEventListener('click',randColors);
+    $('#presetHead').appendChild(p);
   }
   box.appendChild(b);
   grp.querySelector('h2').appendChild(box);
