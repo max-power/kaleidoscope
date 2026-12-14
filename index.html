@@ -155,6 +155,7 @@
   .btn{height:36px}
   .dl{position:relative}
   .act svg circle[fill]{fill:currentColor}
+  #shareMenu{left:0; right:auto}
   .menu{position:absolute; right:0; top:calc(100% + 6px); z-index:10; background:#fff; border:2px solid var(--accent); border-radius:4px; display:flex; flex-direction:column; overflow:hidden; min-width:110px; box-shadow:0 6px 18px #0d2a5e33}
   .menu button{border:0; background:#fff; padding:9px 14px; font:inherit; font-weight:600; color:var(--accent); text-align:left; cursor:pointer}
   .menu button:hover{background:var(--accent); color:#fff}
@@ -217,10 +218,12 @@
   <canvas id="logo" title="Current element"></canvas>
   <div class="bar">
     <label class="seedbox" id="codebox"><input id="code" spellcheck="false" autocomplete="off" aria-label="Pattern code" title="Describes the whole pattern and updates as you edit. Paste a code and press Enter to load it."></label>
-    <div class="pb"><button class="shp act" id="copy" title="Copy code" aria-label="Copy code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg></button><span id="lbl_copy">Copy</span></div>
     <div class="pb"><button class="shp act" id="saveTop" title="Save to library" aria-label="Save to library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg></button><span id="lbl_saveTop">Save</span></div>
     <div class="dl pb"><button class="shp act" id="dlBtn" title="Download the pattern" aria-label="Download the pattern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4 19.5h16"/></svg></button><span>Download</span>
     <div class="menu" id="dlMenu" hidden><button id="expPng">PNG 2×</button><button id="expSvg">SVG</button></div>
+    </div>
+    <div class="dl pb"><button class="shp act" id="shareBtn" title="Share this pattern" aria-label="Share this pattern" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.5V3.5M8 7.2l4-3.7 4 3.7"/><path d="M8.5 10H7a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 17 10h-1.5"/></svg></button><span id="lbl_share">Share</span>
+    <div class="menu" id="shareMenu" role="menu" hidden><button id="shMail" role="menuitem">Email link</button><button id="shSms" role="menuitem">SMS link</button><button id="shLink" role="menuitem">Copy link</button><button id="shCode" role="menuitem">Copy code</button></div>
     </div>
     <div class="pb"><button class="shp act" id="reset" title="Reset everything" aria-label="Reset everything"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button><span id="lbl_reset">Reset</span></div>
     <div class="pb"><button class="shp act" id="random" title="Generate a new random pattern" aria-label="Generate a new random pattern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg></button><span id="lbl_random">Random</span></div>
@@ -701,7 +704,7 @@ function download(blob,name){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-$('#dlBtn').addEventListener('click',e=>{ e.stopPropagation(); $('#dlMenu').hidden=!$('#dlMenu').hidden; });
+$('#dlBtn').addEventListener('click',e=>{ e.stopPropagation(); closeShare(); $('#dlMenu').hidden=!$('#dlMenu').hidden; });
 document.addEventListener('click',()=>{ $('#dlMenu').hidden=true; });
 /* "full browser window" mode: the preview fills the page, every other panel is hidden (Esc or the button leaves it) */
 const fsEl=document.querySelector('main.card');
@@ -919,10 +922,24 @@ $('#random').addEventListener('click',randomize);
 codeEl.addEventListener('keydown',e=>{ if(e.key==='Enter') e.target.blur(); });
 codeEl.addEventListener('blur',()=>{ const v=codeEl.value.trim(); if(v&&v!==encodeState(snapshot())) applyCode(v); updateCode(); });
 codeEl.addEventListener('focus',()=>codeEl.select());
-$('#copy').addEventListener('click',()=>{
-  const v=encodeState(snapshot()), b=$('#copy'), done=()=>{ const l=$('#lbl_copy'); l.textContent='Copied'; setTimeout(()=>l.textContent='Copy',1200); };
-  if(navigator.clipboard) navigator.clipboard.writeText(v).then(done,()=>{ codeEl.select(); }); else codeEl.select();
-});
+/* share: copy the code, copy a link (page URL + #code), or hand the link to the mail / messages app */
+const shareLink=()=>location.href.split('#')[0]+'#'+encodeState(snapshot());
+const shareMsg=()=>'I made this pattern with Kaleidoscope, have a look:\n'+shareLink();
+function copyText(text,doneMsg){
+  const done=()=>{ const l=$('#lbl_share'); l.textContent=doneMsg; setTimeout(()=>l.textContent='Share',1400); };
+  if(navigator.clipboard) navigator.clipboard.writeText(text).then(done,()=>{ codeEl.select(); }); else codeEl.select();
+}
+const closeShare=()=>{ $('#shareMenu').hidden=true; $('#shareBtn').setAttribute('aria-expanded','false'); };
+$('#shareBtn').addEventListener('click',e=>{ e.stopPropagation(); $('#dlMenu').hidden=true; const m=$('#shareMenu'); m.hidden=!m.hidden; $('#shareBtn').setAttribute('aria-expanded',!m.hidden); });
+document.addEventListener('click',closeShare);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeShare(); });
+$('#shCode').addEventListener('click',()=>{ closeShare(); copyText(encodeState(snapshot()),'Copied'); });
+$('#shLink').addEventListener('click',()=>{ closeShare(); copyText(shareLink(),'Copied'); });
+$('#shMail').addEventListener('click',()=>{ closeShare(); location.href='mailto:?subject='+encodeURIComponent('Kaleidoscope pattern')+'&body='+encodeURIComponent(shareMsg()); });
+$('#shSms').addEventListener('click',()=>{ closeShare(); location.href='sms:?&body='+encodeURIComponent(shareMsg()); });
+// a shared link opens with its pattern
+function loadFromHash(){ const c=decodeURIComponent(location.hash.slice(1)).trim(); if(c&&decodeState(c)) applyCode(c); }
+addEventListener('hashchange',loadFromHash);
 
 /* ---------- theme ---------- */
 const lum=h=>{ const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255); return .2126*r+.7152*g+.0722*b; };
@@ -1107,6 +1124,7 @@ $('#saveTop').addEventListener('click',()=>{
 });
 
 loadPreset('Squircle');
+loadFromHash();
 updateBadge();
 updateSaveState();
 </script>
