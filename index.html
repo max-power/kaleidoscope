@@ -268,7 +268,7 @@
     <div class="menu" id="shareMenu" role="menu" hidden><button id="shMail" role="menuitem">Email link</button><button id="shSms" role="menuitem">SMS link</button><button id="shLink" role="menuitem">Copy link</button><button id="shCode" role="menuitem">Copy code</button></div>
     </div>
     <div class="pb"><button class="shp act" id="reset" title="Reset everything" aria-label="Reset everything"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button><span id="lbl_reset">Reset</span></div>
-    <div class="pb"><button class="shp act" id="random" title="Generate a new random pattern" aria-label="Generate a new random pattern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg></button><span id="lbl_random">Random</span></div>
+    <div class="pb"><button class="shp act" id="random" title="Generate a new random pattern (⌘↵)" aria-label="Generate a new random pattern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg></button><span id="lbl_random">Random</span></div>
   </div>
 </div>
 <aside id="viewGen">
@@ -362,6 +362,8 @@
 <script>
 const $ = s => document.querySelector(s);
 // history state is declared first because the first redraw happens during start-up; histMute stays 1 until histInit() has run
+const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
+const KEY={save:IS_MAC?'⌘S':'Ctrl+S', random:IS_MAC?'⌘↵':'Ctrl+Enter'};   // shortcuts shown in the button tooltips
 let histMute=1, histBase=null, histIdx=0, histN=1, histOpen=false, histTimer=0, histDown=false, histOK=true, stash=null;
 
 /* ---------- state ---------- */
@@ -968,7 +970,7 @@ function updateSaveState(){
   const b=$('#saveTop'); if(!b) return;
   let saved=false; try{ saved=loadLib().includes(encodeState(snapshot())); }catch(e){}
   b.classList.toggle('on',saved); b.setAttribute('aria-pressed',saved);
-  b.title=b.ariaLabel=saved?'Remove from library':'Save to library';
+  b.title=b.ariaLabel=(saved?'Remove from library':'Save to library')+` (${KEY.save})`;
   $('#lbl_saveTop').textContent=saved?'Saved':'Save';
   markCurrentLib();
 }
@@ -1113,7 +1115,8 @@ function histUI(){
   $('#histBack').disabled=!histOK||histIdx<=0; $('#histFwd').disabled=!histOK||histIdx>=histN-1;
 }
 function histInit(){
-  const mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent), z=mac?'⌘Z':'Ctrl+Z', y=mac?'⇧⌘Z':'Ctrl+Y';
+  const z=IS_MAC?'⌘Z':'Ctrl+Z', y=IS_MAC?'⇧⌘Z':'Ctrl+Y';
+  $('#random').title=`Generate a new random pattern (${KEY.random})`;
   $('#histBack').title=`Previous pattern (${z})`; $('#histFwd').title=`Next pattern (${y})`;
   const h=hashCode(); if(h){ applyCode(h); }                      // a shared link opens with its pattern
   const st=history.state;
@@ -1140,6 +1143,14 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase(); if(k!=='z'&&k!=='y') return;
   if(e.target.closest&&e.target.closest('input:not([type]),input[type=text],textarea,[contenteditable]')) return;   // typing keeps its own undo
   e.preventDefault(); histGo(k==='y'||e.shiftKey?1:-1);
+});
+
+// Save and Random from the keyboard. They work everywhere, also while typing in the code field,
+// because neither combo means anything to a text field. ⌘S would otherwise ask the browser to save the page.
+addEventListener('keydown',e=>{
+  if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||e.repeat) return;
+  if(e.key.toLowerCase()==='s'){ e.preventDefault(); $('#saveTop').click(); }
+  else if(e.key==='Enter'){ e.preventDefault(); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); $('#random').click(); }
 });
 
 /* ---------- theme ---------- */
