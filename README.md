@@ -1,0 +1,37 @@
+# Kaleidoscope
+
+A generator for retro interlocking patterns. Draw one element, tile it, pick a theme, and export the result.
+
+**Live:** https://kevin.melchert.xyz/kaleidoscope/
+
+The whole app is a single file, [`index.html`](index.html), with plain HTML, CSS and JavaScript. There is no build step and no dependencies.
+
+## Using it
+
+- **Shape editor.** Click to add points, drag to reshape, double-click a point to remove it. The mode switch under the drawing area picks the symmetry: 4-fold, mirror or free. The row below it holds the starting shapes (squircle, circle, octagon, pillow, star, diamond, triangle) and a random-shape button. A smoothing slider rounds the corners.
+- **Layout.** Sliders for cell size, aspect, row and column shift, scale, rotation, and a second set for alternate tiles (scale, rotation, mirror). Each section has a dice button that randomises just that section.
+- **Theme.** A background and shape colour shown as one pair, with a swap button, twelve presets, a preset-dice and a wild-dice that picks any colours.
+- **Preview.** The flat pattern, or the pattern shown on a poster, on a book cover, or as an alpha mask over a background image (pick or drop an image). The corner button fills the browser window with the preview; Esc leaves it.
+- **Library.** Save patterns with the bookmark button, click the bookmark again to remove one. Open the library from the top-left switch to browse, reorder by dragging, or delete. Hovering a thumbnail previews it. The library is stored in your browser's local storage.
+- **Export.** The download menu has a format switch (PNG or SVG) and then what to export:
+  - **Seamless tile** is the smallest rectangle that repeats exactly for the current grid, shifts and alternate tiles. Place copies side by side, or use it as a repeating background, and the joins don't show. A row or column shift of a/b cells only lines up again after b rows or columns, and alternate tiles need an even count, so round shifts like 0, .25 and .5 give small tiles and odd ones like .35 give long, narrow tiles. The PNG is rendered at up to 8× (at most 4096 px on its longer side). If a combination would need an enormous tile, the button says "No tile".
+  - **Phone** (390 × 844 pt, 1170 × 2532 px), **Tablet** (1024 × 1366 pt, 2048 × 2732 px) and **Desktop** (1920 × 1080 pt, 3840 × 2160 px) fill that screen with the pattern, laid out as it would look in a window of that size.
+  - **A0 to A6** fill a DIN A sheet in portrait, at 300 dpi (less for the biggest sizes, so no side passes 8192 px). Hover a size to see its pixels and dpi. As an SVG, an A size has its real size in millimetres.
+
+  Files are named `kaleidoscope-{code}` plus what was exported, for example `kaleidoscope-{code}-tile.png` or `kaleidoscope-{code}-a4.svg`.
+
+## Pattern codes
+
+Every pattern is described by a short code made of capital letters and digits, such as `OAZMKYBGEG31M2WVEEH0A`. It updates as you edit, and pasting a code into the field restores the whole pattern: shape, layout and colours. Codes are URL-safe.
+
+## Sharing
+
+The share button copies the code, copies a link, or opens your mail or messages app with a link. A link is the page address with the code after a `#`, for example `https://kevin.melchert.xyz/kaleidoscope/#OAZMKYBGEG31M2WVEEH0A`. Opening one loads that pattern.
+
+## Running locally
+
+Open `index.html` in a browser. Nothing else is needed. The page loads two fonts from Google Fonts (JetBrains Mono and Oi), and falls back to system fonts without a connection.
+
+## Deploying
+
+The site is served with GitHub Pages from the `main` branch root. Pushing to `main` updates it within a minute or so.

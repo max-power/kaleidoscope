@@ -159,6 +159,15 @@
   #shareMenu{left:0; right:auto}
   .menu{position:absolute; right:0; top:calc(100% + 6px); z-index:10; background:#fff; border:2px solid var(--accent); border-radius:4px; display:flex; flex-direction:column; overflow:hidden; min-width:110px; box-shadow:0 6px 18px #0d2a5e33}
   .menu button{border:0; background:#fff; padding:9px 14px; font:inherit; font-weight:600; color:var(--accent); text-align:left; cursor:pointer}
+  #dlMenu{padding:10px; gap:8px; min-width:236px}
+  #dlMenu .seg{align-self:stretch} #dlMenu .seg button{flex:1; padding:6px 10px}
+  #dlMenu .dlgroup{display:flex; flex-direction:column; border-top:1px solid #0d2a5e26; padding-top:6px}
+  #dlMenu .dlrow{display:flex; justify-content:space-between; align-items:baseline; gap:16px; width:100%; padding:7px 8px; border-radius:4px; font:500 11px 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace; text-transform:uppercase; color:var(--ink)}
+  #dlMenu .dlrow em{font-style:normal; font-weight:400; color:var(--muted); text-transform:none}
+  #dlMenu .dlrow:hover em{color:#ffffffcc}
+  #dlMenu .dlchips{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
+  #dlMenu .dlchips button{padding:7px 0; border-radius:4px; text-align:center; font:500 11px 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace; color:var(--accent)}
+  #dlMenu .dlhint{margin-top:6px; padding:0 2px; font:400 10px 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace; color:var(--muted); min-height:1.3em}
   .menu button:hover{background:var(--accent); color:#fff}
   .elemsl{flex:1 1 100%}
   .elemsl .ctl{grid-template-columns:86px 1fr 44px; margin:0 0 2px}
@@ -220,8 +229,22 @@
   <div class="bar">
     <label class="seedbox" id="codebox"><input id="code" spellcheck="false" autocomplete="off" aria-label="Pattern code" title="Describes the whole pattern and updates as you edit. Paste a code and press Enter to load it."></label>
     <div class="pb"><button class="shp act" id="saveTop" title="Save to library" aria-label="Save to library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg></button><span id="lbl_saveTop">Save</span></div>
-    <div class="dl pb"><button class="shp act" id="dlBtn" title="Download the pattern" aria-label="Download the pattern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4 19.5h16"/></svg></button><span>Download</span>
-    <div class="menu" id="dlMenu" hidden><button id="expPng">PNG 2×</button><button id="expSvg">SVG</button></div>
+    <div class="dl pb"><button class="shp act" id="dlBtn" title="Download the pattern" aria-label="Download the pattern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4 19.5h16"/></svg></button><span id="lbl_dl">Download</span>
+    <div class="menu" id="dlMenu" hidden>
+      <div class="seg" id="fmtSeg" role="radiogroup" aria-label="File format"><button class="on" data-f="png" role="radio" aria-checked="true">PNG</button><button data-f="svg" role="radio" aria-checked="false">SVG</button></div>
+      <div class="dlgroup">
+        <button class="dlrow" data-k="tile" title="The smallest rectangle that repeats exactly"><span>Seamless tile</span><em></em></button>
+      </div>
+      <div class="dlgroup">
+        <button class="dlrow" data-k="phone"><span>Phone</span><em></em></button>
+        <button class="dlrow" data-k="tablet"><span>Tablet</span><em></em></button>
+        <button class="dlrow" data-k="desktop"><span>Desktop</span><em></em></button>
+      </div>
+      <div class="dlgroup">
+        <div class="dlchips" id="dlA"><button data-k="a0">A0</button><button data-k="a1">A1</button><button data-k="a2">A2</button><button data-k="a3">A3</button><button data-k="a4">A4</button><button data-k="a5">A5</button><button data-k="a6">A6</button></div>
+        <div class="dlhint" id="dlHint">DIN A paper sizes</div>
+      </div>
+    </div>
     </div>
     <div class="dl pb"><button class="shp act" id="shareBtn" title="Share this pattern" aria-label="Share this pattern" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.5V3.5M8 7.2l4-3.7 4 3.7"/><path d="M8.5 10H7a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 17 10h-1.5"/></svg></button><span id="lbl_share">Share</span>
     <div class="menu" id="shareMenu" role="menu" hidden><button id="shMail" role="menuitem">Email link</button><button id="shSms" role="menuitem">SMS link</button><button id="shLink" role="menuitem">Copy link</button><button id="shCode" role="menuitem">Copy code</button></div>
@@ -397,12 +420,22 @@ function setMode(m){
 
 /* ---------- pattern layout ---------- */
 function layout(w,h){
-  const W=P.size*P.aspect, H=P.size, out=[];
-  const N=Math.ceil(Math.max(w/W,h/H))+4;
+  const W=P.size*P.aspect, H=P.size, rs=P.rowShift, cs=P.colShift, out=[];
   const m=P.size*Math.max(P.scale,P.altScale,1)*Math.max(P.aspect,1)*1.2;
-  for(let r=-N;r<=N;r++){
-    for(let c=-2*N;c<=2*N;c++){
-      const x=w/2+c*W+r*P.rowShift*W, y=h/2+r*H+c*P.colShift*H;
+  // lattice coordinates (c,r) of the window corners give the range of tiles to visit, however strong the shifts are
+  const det=1-rs*cs;
+  let c0,c1,r0,r1;
+  if(det>1e-6){
+    let cmin=Infinity,cmax=-Infinity,rmin=Infinity,rmax=-Infinity;
+    for(const [x,y] of [[-m,-m],[w+m,-m],[-m,h+m],[w+m,h+m]]){
+      const u=(x-w/2)/W, v=(y-h/2)/H, c=(u-rs*v)/det, r=(v-cs*u)/det;
+      cmin=Math.min(cmin,c); cmax=Math.max(cmax,c); rmin=Math.min(rmin,r); rmax=Math.max(rmax,r);
+    }
+    c0=Math.floor(cmin)-1; c1=Math.ceil(cmax)+1; r0=Math.floor(rmin)-1; r1=Math.ceil(rmax)+1;
+  } else { const N=Math.ceil(Math.max(w/W,h/H))+4; c0=-2*N; c1=2*N; r0=-N; r1=N; }
+  for(let r=r0;r<=r1;r++){
+    for(let c=c0;c<=c1;c++){
+      const x=w/2+c*W+r*rs*W, y=h/2+r*H+c*cs*H;
       if(x<-m||x>w+m||y<-m||y>h+m) continue;
       const odd=((r+c)%2+2)%2===1;
       out.push({x,y,odd,
@@ -413,13 +446,13 @@ function layout(w,h){
   }
   return out;
 }
-function drawPattern(ctx,w,h,px){
-  ctx.setTransform(px,0,0,px,0,0);
+function drawPattern(ctx,w,h,px,py=px){
+  ctx.setTransform(px,0,0,py,0,0);
   ctx.fillStyle=C.bg; ctx.fillRect(0,0,w,h);
-  drawShapes(ctx,w,h,px,C.fg);
+  drawShapes(ctx,w,h,px,C.fg,py);
 }
-function drawShapes(ctx,w,h,px,color){
-  ctx.setTransform(px,0,0,px,0,0);
+function drawShapes(ctx,w,h,px,color,py=px){
+  ctx.setTransform(px,0,0,py,0,0);
   const path=new Path2D(currentD());
   ctx.fillStyle=color;
   for(const t of layout(w,h)){
@@ -430,14 +463,14 @@ function drawShapes(ctx,w,h,px,color){
     ctx.restore();
   }
 }
-function buildSVG(w,h){
+function buildSVG(w,h,phys){
   const d=currentD(), parts=[];
   for(const t of layout(w,h)){
     const sx=(t.flip?-t.sc:t.sc);
     parts.push(`<use href="#t" transform="translate(${f2(t.x)} ${f2(t.y)}) scale(${f2(P.aspect)} 1) rotate(${f2(t.rot)}) scale(${f2(sx)} ${f2(t.sc)})"/>`);
   }
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n`+
-    `<defs><path id="t" d="${d}"/></defs>\n<rect width="${w}" height="${h}" fill="${C.bg}"/>\n`+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${phys?phys.w:f2(w)}" height="${phys?phys.h:f2(h)}" viewBox="0 0 ${f2(w)} ${f2(h)}">\n`+
+    `<defs><path id="t" d="${d}"/></defs>\n<rect width="${f2(w)}" height="${f2(h)}" fill="${C.bg}"/>\n`+
     `<g fill="${C.fg}">\n${parts.join('\n')}\n</g>\n</svg>\n`;
 }
 
@@ -700,12 +733,12 @@ function syncUI(){
 }
 
 /* ---------- export ---------- */
-const fileName=ext=>`kaleidoscope-${encodeState(snapshot())}.${ext}`;   // e.g. kaleidoscope-C5V412321D9KA9YBJ.png
+const fileName=(ext,what='')=>`kaleidoscope-${encodeState(snapshot())}${what?'-'+what:''}.${ext}`;   // e.g. kaleidoscope-C5V412321D9KA9YBJ-tile.png
 function download(blob,name){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-$('#dlBtn').addEventListener('click',e=>{ e.stopPropagation(); closeShare(); $('#dlMenu').hidden=!$('#dlMenu').hidden; });
+$('#dlBtn').addEventListener('click',e=>{ e.stopPropagation(); closeShare(); const m=$('#dlMenu'); m.hidden=!m.hidden; if(!m.hidden) refreshDl(); });
 document.addEventListener('click',()=>{ $('#dlMenu').hidden=true; });
 /* "full browser window" mode: the preview fills the page, every other panel is hidden (Esc or the button leaves it) */
 const fsEl=document.querySelector('main.card');
@@ -736,14 +769,72 @@ $('#maskFile').addEventListener('change',e=>{ loadMaskFile(e.target.files[0]); e
 fsEl.addEventListener('dragover',e=>{ if([...(e.dataTransfer?.types||[])].includes('Files')){ e.preventDefault(); fsEl.classList.add('dropping'); } });
 fsEl.addEventListener('dragleave',e=>{ if(e.target===fsEl) fsEl.classList.remove('dropping'); });
 fsEl.addEventListener('drop',e=>{ fsEl.classList.remove('dropping'); const f=e.dataTransfer?.files?.[0]; if(f){ e.preventDefault(); loadMaskFile(f); } });
-$('#expSvg').addEventListener('click',()=>{
-  download(new Blob([buildSVG(Math.round(PW),Math.round(PH))],{type:'image/svg+xml'}),fileName('svg'));
+/* seamless tile: the smallest rectangle that repeats exactly for the current grid, shifts and alternate tiles.
+   A shift of a/b cells only lines up again after b rows or columns, and alternate tiles (a checkerboard) need an even count. */
+function tileSize(){
+  const W=P.size*P.aspect, H=P.size, rs=P.rowShift, cs=P.colShift, det=1-rs*cs;
+  if(det<1e-6) return null;                                        // both shifts at 1: the grid collapses onto a line
+  const alt=!(P.altScale===1 && P.altRot%360===0 && !P.flipAlt);   // alternate tiles look different, so a move must keep the checkerboard
+  const whole=x=>Math.abs(x-Math.round(x))<1e-6;
+  const fit=f=>{ for(let k=1;k<=100;k++){ const v=k*f; if(whole(v)&&(!alt||(k+Math.round(v))%2===0)) return k; } return 0; };
+  const cols=fit(cs), rows=fit(rs);                               // columns across / rows down that bring the pattern back onto itself
+  if(!cols||!rows||cols*rows*det>1500) return null;
+  return {w:W*cols*det, h:H*rows*det, n:cols*rows*det};
+}
+/* ---- download panel: a format (PNG / SVG), then what to export ---- */
+const MM=96/25.4;   // css px per millimetre
+const SIZES={       // lw x lh in css px, ratio = pixels per css px; DIN A sizes are portrait, in mm
+  phone:{n:'Phone',lw:390,lh:844,ratio:3}, tablet:{n:'Tablet',lw:1024,lh:1366,ratio:2}, desktop:{n:'Desktop',lw:1920,lh:1080,ratio:2},
+  a0:{mm:[841,1189]}, a1:{mm:[594,841]}, a2:{mm:[420,594]}, a3:{mm:[297,420]}, a4:{mm:[210,297]}, a5:{mm:[148,210]}, a6:{mm:[105,148]},
+};
+let dlFmt='png';
+function sizeInfo(k){   // logical size, output pixels, and a label for the chosen format
+  const z=SIZES[k]; let lw=z.lw, lh=z.lh, ratio=z.ratio, mm=null;
+  if(z.mm){ mm=z.mm; lw=mm[0]*MM; lh=mm[1]*MM; ratio=Math.min(300/96, 8192/Math.max(lw,lh)); }   // 300 dpi, or less when a side would pass 8192 px
+  const ow=Math.round(lw*ratio), oh=Math.round(lh*ratio);
+  return {lw,lh,ow,oh,mm,px:`${ow} × ${oh}`, vec:mm?`${mm[0]} × ${mm[1]} mm`:`${lw} × ${lh} px`, dpi:mm?Math.round(ratio*96):null};
+}
+function dlLabel(k){
+  if(k==='tile'){ const t=tileSize(); if(!t) return 'none'; if(dlFmt==='svg') return `${+t.w.toFixed(1)} × ${+t.h.toFixed(1)} px`; const p=tilePx(t); return `${p.cw} × ${p.ch}`; }
+  const i=sizeInfo(k); return dlFmt==='png'?i.px:i.vec;
+}
+function refreshDl(){
+  document.querySelectorAll('#dlMenu .dlrow').forEach(b=>{ b.querySelector('em').textContent=dlLabel(b.dataset.k); });
+  document.querySelectorAll('#fmtSeg button').forEach(b=>{ const on=b.dataset.f===dlFmt; b.classList.toggle('on',on); b.setAttribute('aria-checked',on); });
+  const h=$('#dlHint'); h.textContent='DIN A paper sizes';
+}
+function tilePx(t){   // tile PNG: up to 8x, longer side at most 4096 px; whole pixels, each axis stretched by a hair so the period fits exactly
+  const big=Math.max(t.w,t.h); let s=Math.min(8,Math.max(2,2048/big)); if(big*s>4096) s=4096/big;
+  return {cw:Math.max(1,Math.round(t.w*s)), ch:Math.max(1,Math.round(t.h*s))};
+}
+function pngOut(canvas,name){ canvas.toBlob(b=>{ if(!b) return dlNote('Too large'); download(b,name); }); }
+function exportItem(k){
+  const svg=dlFmt==='svg';
+  if(k==='tile'){
+    const t=tileSize(); if(!t) return dlNote('No tile');
+    if(svg) return download(new Blob([buildSVG(t.w,t.h)],{type:'image/svg+xml'}),fileName('svg','tile'));
+    const {cw,ch}=tilePx(t), c=document.createElement('canvas'); c.width=cw; c.height=ch;
+    drawPattern(c.getContext('2d'),t.w,t.h,cw/t.w,ch/t.h);
+    return pngOut(c,fileName('png','tile'));
+  }
+  const i=sizeInfo(k);
+  if(svg){
+    if(layout(i.lw,i.lh).length>60000) return dlNote('Too large');
+    return download(new Blob([buildSVG(i.lw,i.lh,i.mm?{w:i.mm[0]+'mm',h:i.mm[1]+'mm'}:null)],{type:'image/svg+xml'}),fileName('svg',k));
+  }
+  const c=document.createElement('canvas'); c.width=i.ow; c.height=i.oh;
+  drawPattern(c.getContext('2d'),i.lw,i.lh,i.ow/i.lw,i.oh/i.lh);   // the pattern as it would look in a window of that size
+  pngOut(c,fileName('png',k));
+}
+document.querySelectorAll('#dlMenu .dlrow, #dlA button').forEach(b=>b.addEventListener('click',()=>exportItem(b.dataset.k)));
+document.querySelectorAll('#fmtSeg button').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); dlFmt=b.dataset.f; refreshDl(); }));
+document.querySelectorAll('#dlA button').forEach(b=>{
+  const show=()=>{ const i=sizeInfo(b.dataset.k); $('#dlHint').textContent=`${b.textContent} · ${dlFmt==='png'?`${i.px} px, ${i.dpi} dpi`:i.vec}`; };
+  b.addEventListener('mouseenter',show); b.addEventListener('focus',show);
+  b.addEventListener('mouseleave',()=>{ $('#dlHint').textContent='DIN A paper sizes'; });
 });
-$('#expPng').addEventListener('click',()=>{
-  const c=document.createElement('canvas'); c.width=Math.round(PW*2); c.height=Math.round(PH*2);
-  drawPattern(c.getContext('2d'),PW,PH,2);
-  c.toBlob(b=>download(b,fileName('png')));
-});
+$('#fmtSeg').addEventListener('click',e=>e.stopPropagation());
+function dlNote(msg){ const l=$('#lbl_dl'); l.textContent=msg; setTimeout(()=>l.textContent='Download',1600); }
 
 
 /* ---------- starters & random ---------- */
